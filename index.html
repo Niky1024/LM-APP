@@ -2,153 +2,144 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#121316">
 <title>鐳塔 · 逐聲通訊</title>
 <style>
-  :root {
-    --bg-main: #121316;
-    --bg-sec: #1a1c20;
-    --bg-card: #22252a;
-    --bg-hover: #2a2e35;
-    --border: #2f333b;
-    --text-main: #e2e4e8;
-    --text-sub: #8e939e;
-    --accent: #6c7a89;
-    --laser: #7a6888;
-    --manta: #4a6b8c;
-    --bubble-me: #384352;
-    --bubble-npc: #23262c;
-    --danger: #9e4747;
-    --success: #4a7c59;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei", sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: var(--bg-main); color: var(--text-main); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
-  
-  /* 頂部狀態列 */
-  header { background: var(--bg-sec); border-bottom: 1px solid var(--border); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
-  .brand { font-weight: 600; font-size: 16px; letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
-  .mode-badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: var(--bg-card); color: var(--text-sub); border: 1px solid var(--border); cursor: pointer; }
-  .time-box { font-size: 12px; color: var(--text-sub); text-align: right; cursor: pointer; }
-
-  /* 主內容區 */
-  main { flex: 1; overflow-y: auto; position: relative; }
-  .tab-view { display: none; height: 100%; flex-direction: column; }
-  .tab-view.active { display: flex; }
-
-  /* 聊天列表 */
-  .chat-item { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 12px; cursor: pointer; transition: background 0.15s; }
-  .chat-item:active { background: var(--bg-hover); }
-  .avatar { width: 46px; height: 46px; border-radius: 50%; background: var(--bg-card); border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 15px; flex-shrink: 0; position: relative; }
-  .avatar.laser { border-color: var(--laser); color: #c4b5d0; }
-  .avatar.manta { border-color: var(--manta); color: #9ab8d6; }
-  .avatar.group { border-radius: 14px; font-size: 13px; }
-  .unread-dot { position: absolute; top: -2px; right: -2px; background: #8c5252; color: #fff; font-size: 10px; min-width: 16px; height: 16px; border-radius: 8px; display: flex; align-items: center; justify-content: center; padding: 0 4px; }
-  .chat-info { flex: 1; min-width: 0; }
-  .chat-top { display: flex; justify-content: space-between; margin-bottom: 4px; }
-  .chat-name { font-size: 15px; font-weight: 500; }
-  .chat-time { font-size: 11px; color: var(--text-sub); }
-  .chat-preview { font-size: 13px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-  /* 聊天室視窗 */
-  #chat-room { position: fixed; inset: 0; background: var(--bg-main); z-index: 50; display: none; flex-direction: column; }
-  #chat-room.open { display: flex; }
-  .room-header { background: var(--bg-sec); border-bottom: 1px solid var(--border); padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; }
-  .room-title-area { display: flex; align-items: center; gap: 10px; }
-  .icon-btn { background: none; border: none; color: var(--text-main); font-size: 18px; padding: 6px; cursor: pointer; }
-  .msg-list { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .msg-row { display: flex; flex-direction: column; max-width: 78%; }
-  .msg-row.me { align-self: flex-end; align-items: flex-end; }
-  .msg-row.npc { align-self: flex-start; align-items: flex-start; }
-  .msg-sender { font-size: 11px; color: var(--text-sub); margin-bottom: 3px; margin-left: 4px; }
-  .bubble { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.45; word-break: break-word; position: relative; cursor: pointer; }
-  .msg-row.me .bubble { background: var(--bubble-me); border-bottom-right-radius: 4px; }
-  .msg-row.npc .bubble { background: var(--bubble-npc); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .msg-meta { font-size: 10px; color: var(--text-sub); margin-top: 3px; display: flex; gap: 6px; }
-  .sys-tip { align-self: center; font-size: 11px; color: var(--text-sub); background: var(--bg-sec); padding: 4px 12px; border-radius: 12px; border: 1px solid var(--border); }
-  .typing-indicator { font-size: 12px; color: var(--text-sub); padding: 0 16px 6px; display: none; }
-
-  .input-bar { background: var(--bg-sec); border-top: 1px solid var(--border); padding: 8px 12px; display: flex; gap: 8px; align-items: center; }
-  .input-bar input { flex: 1; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 10px 14px; border-radius: 20px; font-size: 14px; outline: none; }
-  .send-btn { background: var(--accent); color: #fff; border: none; padding: 9px 16px; border-radius: 18px; font-size: 13px; font-weight: 500; cursor: pointer; }
-
-  /* 動態牆 */
-  .post-box { padding: 14px; border-bottom: 1px solid var(--border); background: var(--bg-sec); }
-  .post-box textarea { width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); border-radius: 10px; padding: 10px; font-size: 14px; resize: none; height: 68px; outline: none; }
-  .post-actions { display: flex; justify-content: space-between; margin-top: 8px; align-items: center; }
-  .post-card { padding: 16px; border-bottom: 1px solid var(--border); }
-  .post-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-  .post-content { font-size: 14px; line-height: 1.5; margin-bottom: 10px; }
-  .post-footer { display: flex; gap: 16px; font-size: 12px; color: var(--text-sub); margin-bottom: 8px; }
-  .post-footer span { cursor: pointer; }
-  .comments-area { background: var(--bg-sec); border-radius: 8px; padding: 8px 12px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; }
-  .comment-input { display: flex; gap: 6px; margin-top: 6px; }
-  .comment-input input { flex: 1; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 5px 10px; border-radius: 12px; font-size: 12px; }
-
-  /* 卡片通用 */
-  .card { background: var(--bg-sec); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 12px 16px; }
-  .card-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; color: var(--text-main); display: flex; justify-content: space-between; }
-  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 12px; color: var(--text-sub); }
-  .stat-item { background: var(--bg-card); padding: 8px; border-radius: 8px; }
-  .btn-sm { background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer; }
-
-  /* 底部導航 */
-  nav { background: var(--bg-sec); border-top: 1px solid var(--border); display: flex; justify-content: space-around; padding: 8px 0 calc(8px + env(safe-area-inset-bottom)); flex-shrink: 0; }
-  .nav-btn { background: none; border: none; color: var(--text-sub); font-size: 11px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; position: relative; }
-  .nav-btn.active { color: var(--text-main); font-weight: 600; }
-  .nav-icon { font-size: 18px; }
-
-  /* 彈窗 */
-  .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 100; display: none; align-items: center; justify-content: center; padding: 20px; }
-  .modal.open { display: flex; }
-  .modal-box { background: var(--bg-sec); border: 1px solid var(--border); border-radius: 14px; width: 100%; max-width: 380px; max-height: 80dvh; overflow-y: auto; padding: 18px; }
-  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 600; }
-  .field-row { margin-bottom: 10px; font-size: 13px; }
-  .field-row label { display: block; color: var(--text-sub); margin-bottom: 4px; font-size: 12px; }
-  .field-row input, .field-row select { width: 100%; background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 8px; border-radius: 8px; }
+:root{--bg:#121316;--sec:#1a1c20;--card:#22252a;--bd:#2f333b;--tx:#e2e4e8;--sub:#8e939e;--acc:#6c7a89;--ls:#7a6888;--mt:#4a6b8c;--me:#384352;--npc:#23262c}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--tx);height:100%;overflow:hidden}
+body{display:flex;flex-direction:column;height:100dvh}
+header{background:var(--sec);border-bottom:1px solid var(--bd);padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.badge{font-size:11px;padding:3px 8px;border-radius:10px;background:var(--card);color:var(--sub);border:1px solid var(--bd)}
+main{flex:1;overflow-y:auto}
+.tab{display:none;min-height:100%;flex-direction:column;padding-bottom:20px}
+.tab.active{display:flex}
+.item{display:flex;align-items:center;padding:13px 16px;border-bottom:1px solid var(--bd);gap:12px}
+.av{width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--bd);display:flex;align-items:center;justify-content:center;font-weight:600;position:relative;flex-shrink:0}
+.av.ls{border-color:var(--ls);color:#c4b5d0}.av.mt{border-color:var(--mt);color:#9ab8d6}.av.gp{border-radius:14px;font-size:13px}
+.dot{position:absolute;top:-2px;right:-2px;background:#8c5252;color:#fff;font-size:10px;min-width:17px;height:17px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+#room{position:fixed;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+#room.open{display:flex}
+.rh{background:var(--sec);border-bottom:1px solid var(--bd);padding:10px 12px;display:flex;justify-content:space-between;align-items:center}
+.ml{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px}
+.mr{display:flex;flex-direction:column;max-width:78%}
+.mr.me{align-self:flex-end;align-items:flex-end}.mr.npc{align-self:flex-start}
+.bb{padding:10px 14px;border-radius:16px;font-size:14px;line-height:1.45;word-break:break-word}
+.mr.me .bb{background:var(--me)}.mr.npc .bb{background:var(--npc);border:1px solid var(--bd)}
+.ib{background:var(--sec);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.ib input{flex:1;background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:10px 14px;border-radius:20px;font-size:14px;outline:none}
+.btn{background:var(--acc);color:#fff;border:none;padding:9px 16px;border-radius:18px;font-size:13px}
+.bsm{background:var(--card);border:1px solid var(--bd);color:var(--tx);padding:6px 12px;border-radius:8px;font-size:12px}
+.card{background:var(--sec);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 16px}
+nav{background:var(--sec);border-top:1px solid var(--bd);display:flex;justify-content:space-around;padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+.nb{background:none;border:none;color:var(--sub);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nb.active{color:var(--tx);font-weight:600}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+.md.open{display:flex}
+.mb{background:var(--sec);border:1px solid var(--bd);border-radius:14px;width:100%;max-width:380px;max-height:80vh;overflow-y:auto;padding:18px}
 </style>
 </head>
 <body>
-
 <header>
-  <div class="brand">
-    <span>光海·逐聲</span>
-    <span class="mode-badge" id="mode-toggle" onclick="toggleMode()">自由聊天模式</span>
-  </div>
-  <div class="time-box" onclick="advanceTime(30)">
-    <div id="clock-date">2026/12/01 週二</div>
-    <div id="clock-time">21:47 (+30分)</div>
-  </div>
+  <div><b>光海·逐聲</b> <span class="badge" id="m-btn" onclick="toggleMode()">自由聊天模式</span></div>
+  <div style="font-size:12px;color:var(--sub);text-align:right" onclick="advTime(30)"><div id="c-d">2026/12/01 週二</div><div id="c-t">21:47 (+30分)</div></div>
 </header>
-
 <main>
-  <!-- 1. 聊天列表 -->
-  <section id="view-chats" class="tab-view active"></section>
-
-  <!-- 2. 動態牆 -->
-  <section id="view-feed" class="tab-view">
-    <div class="post-box">
-      <textarea id="new-post-text" placeholder="以齋寒音（光海娛樂音樂總監）的身份分享工作或日常..."></textarea>
-      <div class="post-actions">
-        <span style="font-size:11px;color:var(--text-sub);">發布後成員會依性格互動</span>
-        <button class="send-btn" onclick="publishPost()">發布動態</button>
-      </div>
+  <section id="v-chats" class="tab active"></section>
+  <section id="v-feed" class="tab">
+    <div style="padding:14px;border-bottom:1px solid var(--bd);background:var(--sec)">
+      <textarea id="p-txt" style="width:100%;background:var(--card);border:1px solid var(--bd);color:var(--tx);border-radius:10px;padding:10px;height:68px" placeholder="以齋寒音（音樂總監）身份分享動態..."></textarea>
+      <div style="display:flex;justify-content:space-between;margin-top:8px;align-items:center"><span style="font-size:11px;color:var(--sub)">成員依性格互動</span><button class="btn" onclick="pubPost()">發布</button></div>
     </div>
-    <div id="feed-list"></div>
+    <div id="f-list"></div>
   </section>
-
-  <!-- 3. 通知中心 -->
-  <section id="view-notifs" class="tab-view">
-    <div style="padding:12px 16px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border);">
-      <span style="font-size:14px;font-weight:600;">通知中心</span>
-      <button class="btn-sm" onclick="triggerAutonomousEvent()">觸發成員自主動態</button>
-    </div>
-    <div id="notif-list"></div>
+  <section id="v-notifs" class="tab">
+    <div style="padding:12px 16px;display:flex;justify-content:space-between;border-bottom:1px solid var(--bd)"><b>通知中心</b><button class="bsm" onclick="autoEvt()">觸發成員動態</button></div>
+    <div id="n-list"></div>
   </section>
-
-  <!-- 4. 錢包 -->
-  <section id="view-wallet" class="tab-view">
-    <div class="card">
-      <div class="card-title"><span>光海內部帳戶 · 齋寒音</span><span>虛擬幣</span></div>
+  <section id="v-wallet" class="tab">
+    <div class="card"><b>光海內部帳戶 · 齋寒音</b><div style="font-size:28px;font-weight:700;margin:8px 0" id="w-bal">1,000</div><div style="font-size:11px;color:var(--sub);margin-bottom:12px">僅限遊戲內虛擬幣</div><button class="bsm" onclick="openTx()">轉帳</button> <button class="bsm" onclick="addSal()">領取津貼(+500)</button></div>
+    <div class="card"><b>交易明細</b><div id="tx-list" style="font-size:12px;color:var(--sub);margin-top:8px"></div></div>
+  </section>
+  <section id="v-profile" class="tab">
+    <div class="card"><b>玩家檔案：齋寒音</b><div style="font-size:13px;line-height:1.7;margin-top:6px">職位：光海娛樂音樂總監｜住處：小白樓（與LASER同住）<br>關係：顧子堯初始滿值最高，柏聞為從小一起長大的竹馬。</div></div>
+    <div class="card"><b>九位成員五維關係（好感≠戀愛）</b><div id="rel-list" style="margin-top:8px;display:flex;flex-direction:column;gap:8px"></div></div>
+    <div class="card"><b>本機備份與設定</b><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><select id="b-mode" onchange="saveSet()" class="bsm"><option value="short">氣泡:精簡(1~3則)</option><option value="rich">氣泡:豐富(2~6則)</option></select><button class="bsm" onclick="expData()">匯出備份</button><button class="bsm" style="color:#d47a7a" onclick="rstData()">重置</button></div></div>
+  </section>
+</main>
+<nav>
+  <button class="nb active" onclick="swTab('chats',this)">💬<span>聊天</span></button>
+  <button class="nb" onclick="swTab('feed',this)">🌐<span>動態牆</span></button>
+  <button class="nb" onclick="swTab('notifs',this)">🔔<span>通知</span></button>
+  <button class="nb" onclick="swTab('wallet',this)">💳<span>錢包</span></button>
+  <button class="nb" onclick="swTab('profile',this)">👤<span>檔案</span></button>
+</nav>
+<div id="room"><div class="rh"><div style="display:flex;align-items:center;gap:10px"><button style="background:none;border:none;color:var(--tx);font-size:18px" onclick="closeRm()">←</button><div><div id="r-tit" style="font-weight:600"></div><div id="r-sub" style="font-size:11px;color:var(--sub)"></div></div></div><button style="background:none;border:none;color:var(--tx);font-size:18px" onclick="openSet()">⚙️</button></div><div class="ml" id="m-list"></div><div id="typ" style="font-size:12px;color:var(--sub);padding:4px 16px;display:none">對方輸入中...</div><div class="ib"><input id="m-in" placeholder="輸入訊息..." onkeypress="if(event.key==='Enter')sendMsg()"><button class="btn" onclick="sendMsg()">傳送</button></div></div>
+<div class="md" id="rm-md"><div class="mb"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>聊天室設定與獨立記憶</b><span onclick="closeMd('rm-md')">✕</span></div><input id="c-name" style="width:100%;padding:8px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);color:var(--tx)"><input id="c-bg" placeholder="#121316" style="width:100%;padding:8px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);color:var(--tx)"><button class="btn" style="width:100%;margin-bottom:12px" onclick="saveRm()">儲存</button><div style="font-size:12px;color:var(--sub);margin-bottom:4px">獨立隔離記憶庫：</div><div id="mem-v" style="background:var(--card);padding:8px;border-radius:8px;font-size:12px;color:var(--sub);max-height:140px;overflow-y:auto"></div></div></div>
+<div class="md" id="tx-md"><div class="mb"><div style="display:flex;justify-content:space-between;margin-bottom:12px"><b>內部轉帳</b><span onclick="closeMd('tx-md')">✕</span></div><select id="tx-to" style="width:100%;padding:8px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);color:var(--tx)"></select><input id="tx-amt" type="number" value="100" style="width:100%;padding:8px;margin-bottom:8px;background:var(--card);border:1px solid var(--bd);color:var(--tx)"><button class="btn" style="width:100%" onclick="execTx()">確認轉帳</button></div></div>
+<script>
+const DB={
+  guziyao:{id:'guziyao',name:'顧子堯',g:'LASER',h:'小白樓',cp:'寒音',rel:{a:100,t:95,f:95,i:90,s:'摯友/滿值搭檔'},rep:[['剛練完舞回樓上。','你又在改Demo？咖啡涼了別喝。'],['這段Beat沒問題。','十二點前必須關電腦。'],['別把所有編曲往身上攬，要試唱叫我。']]},
+  linzhi:{id:'linzhi',name:'林致',g:'LASER',h:'小白樓',cp:'寒音',rel:{a:76,t:78,f:80,i:68,s:'親近朋友/室友'},rep:[['剛練完聲樂在泡熱茶，要幫你放工作室門口嗎？'],['副歌轉音我試了兩種唱法，等會傳給你。']]},
+  qiaoshu:{id:'qiaoshu',name:'喬殊',g:'LASER',h:'小白樓',cp:'寒音',rel:{a:72,t:75,f:76,i:62,s:'創作知己/室友'},rep:[['……剛醒。','昨晚那段旋律第二小節換成小七度更順。'],['不想出門，點外賣順便幫我帶份清淡的。']]},
+  xiayuyang:{id:'xiayuyang',name:'夏予揚',g:'LASER',h:'小白樓',cp:'寒音姐',rel:{a:78,t:74,f:82,i:70,s:'親近姐弟/室友'},rep:[['寒音姐！！剛練舞差點平地摔，幸好子堯哥沒看見！'],['我買了甜點回小白樓，快出來吃不然被喬殊哥搶光了！']]},
+  bowen:{id:'bowen',name:'柏聞',g:'MANTA',h:'紅館',cp:'齋寒音',rel:{a:92,t:90,f:94,i:85,s:'竹馬/特殊羈絆'},rep:[['真是晦氣，紅館那群人剛把排練室弄亂。','聽說你又在小白樓熬夜？'],['鍵盤音軌校準好了發你信箱，別忘記吃飯。']]},
+  jiangke:{id:'jiangke',name:'江恪',g:'MANTA',h:'紅館',cp:'齋總監',rel:{a:55,t:62,f:50,i:40,s:'工作夥伴/熟人'},rep:[['貝斯低頻我調整過了，下午進棚試音。'],['編曲有修改意見直接說就行。']]},
+  jishaoyi:{id:'jishaoyi',name:'季少一',g:'MANTA',h:'紅館',cp:'寒音總監',rel:{a:52,t:48,f:52,i:42,s:'熟人/觀察期'},rep:[['天若有情天亦老，總監今天怎麼有空找我？'],['柏聞哥在練琴呢，總監要來紅館視察嗎？']]},
+  xuxiangan:{id:'xuxiangan',name:'許向安',g:'MANTA',h:'紅館',cp:'寒音總監',rel:{a:58,t:60,f:54,i:45,s:'工作夥伴/熟人'},rep:[['寒音總監好！這次錄音棚預算充足吧？我們保證一條過！'],['成績破紀錄的話總監請吃頓好的哈哈！']]},
+  xuxiangning:{id:'xuxiangning',name:'許向寧',g:'MANTA',h:'紅館',cp:'寒音總監',rel:{a:50,t:55,f:48,i:38,s:'工作夥伴/慢熱'},rep:[['總監好，鼓組收音麥克風位置已確認。'],['哥又在算預算了，我會盯著他好好練唱的。']]}
+};
+const DEF={
+  mode:'free',ts:new Date('2026-12-01T21:47:00').getTime(),
+  wal:{bal:1000,tx:[{t:'21:47',n:'光海初始帳戶核發',a:'+1000'}]},set:{bm:'short'},
+  rooms:{
+    guziyao:{id:'guziyao',tp:'dm',tit:'顧子堯',gt:'LASER',un:1,bg:'#121316',mem:['初始：同住小白樓，好感滿值。'],msg:[{id:1,s:'guziyao',tx:'記得帶門禁卡，快遞幫你拿上樓了。',t:'21:30',r:true}]},
+    bowen:{id:'bowen',tp:'dm',tit:'柏聞',gt:'MANTA',un:1,bg:'#121316',mem:['初始：從小一起長大的竹馬，住紅館。'],msg:[{id:2,s:'bowen',tx:'明天下午三點我過去找你過新專編曲初稿。',t:'21:15',r:true}]},
+    linzhi:{id:'linzhi',tp:'dm',tit:'林致',gt:'LASER',un:0,bg:'#121316',mem:['初始：小白樓室友兼主唱。'],msg:[{id:3,s:'linzhi',tx:'客廳留了溫水，早點休息。',t:'20:40',r:true}]},
+    qiaoshu:{id:'qiaoshu',tp:'dm',tit:'喬殊',gt:'LASER',un:0,bg:'#121316',mem:['初始：小白樓創作知己。'],msg:[{id:4,s:'qiaoshu',tx:'那段弦樂編得不錯。',t:'19:20',r:true}]},
+    xiayuyang:{id:'xiayuyang',tp:'dm',tit:'夏予揚',gt:'LASER',un:0,bg:'#121316',mem:['初始：小白樓忙內。'],msg:[{id:5,s:'xiayuyang',tx:'寒音姐明天早餐想吃什麼我順路買！',t:'18:50',r:true}]},
+    jiangke:{id:'jiangke',tp:'dm',tit:'江恪',gt:'MANTA',un:0,bg:'#121316',mem:['初始：紅館貝斯手。'],msg:[{id:6,s:'jiangke',tx:'分軌資料已收到。',t:'17:10',r:true}]},
+    jishaoyi:{id:'jishaoyi',tp:'dm',tit:'季少一',gt:'MANTA',un:0,bg:'#121316',mem:['初始：紅館吉他手。'],msg:[{id:7,s:'jishaoyi',tx:'總監辛苦啦，隨時來紅館坐坐～',t:'16:30',r:true}]},
+    xuxiangan:{id:'xuxiangan',tp:'dm',tit:'許向安',gt:'MANTA',un:0,bg:'#121316',mem:['初始：紅館主唱，向寧哥哥。'],msg:[{id:8,s:'xuxiangan',tx:'聲樂Demo錄好發你啦！',t:'15:45',r:true}]},
+    xuxiangning:{id:'xuxiangning',tp:'dm',tit:'許向寧',gt:'MANTA',un:0,bg:'#121316',mem:['初始：紅館鼓手，向安弟弟。'],msg:[{id:9,s:'xuxiangning',tx:'鼓譜節奏已核對完畢。',t:'15:46',r:true}]},
+    g_xbl:{id:'g_xbl',tp:'gp',tit:'小白樓 (5)',mb:['guziyao','linzhi','qiaoshu','xiayuyang'],un:1,bg:'#121316',mem:['群組：小白樓居住成員日常群。'],msg:[{id:10,s:'xiayuyang',tx:'誰把我的布丁吃掉了？！',t:'21:10',r:true},{id:11,s:'guziyao',tx:'過期被我扔了，別吵。',t:'21:12',r:true}]},
+    g_hg:{id:'g_hg',tp:'gp',tit:'紅館 (6)',mb:['bowen','jiangke','jishaoyi','xuxiangan','xuxiangning'],un:0,bg:'#121316',mem:['群組：紅館成員工作群。'],msg:[{id:12,s:'bowen',tx:'明早十點準時集合排練。',t:'20:00',r:true},{id:13,s:'xuxiangan',tx:'收到！',t:'20:02',r:true}]},
+    g_lt:{id:'g_lt',tp:'gp',tit:'鐳塔 (10)',mb:['guziyao','linzhi','qiaoshu','xiayuyang','bowen','jiangke','jishaoyi','xuxiangan','xuxiangning'],un:0,bg:'#121316',mem:['群組：LASER與MANTA全員總群。'],msg:[{id:14,s:'jishaoyi',tx:'下週團綜企劃書送到總監桌上了？',t:'19:00',r:true},{id:15,s:'guziyao',tx:'先把排練顧好。',t:'19:05',r:true}]}
+  },
+  posts:[{id:101,au:'guziyao',t:'2小時前',c:'排練室冷氣該修了。',lk:['linzhi','bowen'],cm:[{au:'bowen',tx:'晦氣，小白樓設備真老舊。'},{au:'guziyao',tx:'管好你們紅館。'}]}],
+  notifs:[{t:'21:47',tx:'已載入9位成員獨立資料庫與12個聊天室。'}]
+};
+let st=JSON.parse(localStorage.getItem('lt_st'))||JSON.parse(JSON.stringify(DEF));
+let rel=JSON.parse(localStorage.getItem('lt_rl'))||Object.fromEntries(Object.entries(DB).map(([k,v])=>[k,{...v.rel}]));
+let curId=null;
+const sv=()=>{localStorage.setItem('lt_st',JSON.stringify(st));localStorage.setItem('lt_rl',JSON.stringify(rel))};
+const gt=()=>{const d=new Date(st.ts);return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+function upClk(){const d=new Date(st.ts);document.getElementById('c-d').innerText=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;document.getElementById('c-t').innerText=`${gt()} (+30分)`;document.getElementById('m-btn').innerText=st.mode==='free'?'自由聊天模式':'沉浸劇情模式'}
+function advTime(m){st.ts+=m*60000;upClk();sv()}
+function toggleMode(){st.mode=st.mode==='free'?'story':'free';upClk();sv()}
+function swTab(t,b){document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));document.getElementById('v-'+t).classList.add('active');document.querySelectorAll('.nb').forEach(e=>e.classList.remove('active'));b.classList.add('active');if(t==='chats')rChats();if(t==='feed')rFeed();if(t==='notifs')rNotifs();if(t==='wallet')rWal();if(t==='profile')rProf()}
+function rChats(){const c=document.getElementById('v-chats');c.innerHTML='';Object.values(st.rooms).forEach(r=>{const lm=r.msg[r.msg.length-1];const pv=lm?(lm.rc?'訊息已收回':`${lm.s==='me'?'我':DB[lm.s].name}: ${lm.tx}`):'';const ac=r.tp==='gp'?'av gp':(r.gt==='LASER'?'av ls':'av mt');c.innerHTML+=`<div class="item" onclick="openRm('${r.id}')"><div class="${ac}">${r.tp==='gp'?'群組':r.tit[0]}${r.un?`<span class="dot">${r.un}</span>`:''}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between"><b>${r.tit}</b><span style="font-size:11px;color:var(--sub)">${lm?lm.t:''}</span></div><div style="font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${pv}</div></div></div>`})}
+function openRm(id){curId=id;const r=st.rooms[id];r.un=0;sv();rChats();const el=document.getElementById('room');el.style.background=r.bg;el.classList.add('open');document.getElementById('r-tit').innerText=r.tit;document.getElementById('r-sub').innerText=r.tp==='dm'?`${DB[id].g} · ${rel[id].s} (好感:${rel[id].a} 信任:${rel[id].t})`:`成員：齋寒音、${r.mb.map(m=>DB[m].name).join('、')}`;rMsgs()}
+function closeRm(){document.getElementById('room').classList.remove('open');curId=null}
+function rMsgs(){const r=st.rooms[curId],l=document.getElementById('m-list');l.innerHTML='';r.msg.forEach(m=>{if(m.rc){l.innerHTML+=`<div style="align-self:center;font-size:11px;color:var(--sub)">訊息已收回</div>`;return}l.innerHTML+=`<div class="mr ${m.s==='me'?'me':'npc'}">${m.s!=='me'?`<div style="font-size:11px;color:var(--sub);margin-bottom:3px">${DB[m.s].name}</div>`:''}<div class="bb" onclick="mAct(${m.id})">${m.tx}</div><div style="font-size:10px;color:var(--sub);margin-top:3px">${m.t} ${m.s==='me'?(m.r?'已讀':'已送出'):''} ${m.ed?'(已編輯)':''}</div></div>`});l.scrollTop=l.scrollHeight}
+function mAct(id){const r=st.rooms[curId],m=r.msg.find(x=>x.id===id);if(!m||m.s!=='me')return;const c=prompt('1:編輯 2:收回');if(c==='1'){const nt=prompt('修改：',m.tx);if(nt){m.tx=nt;m.ed=true;sv();rMsgs()}}if(c==='2'){m.rc=true;sv();rMsgs()}}
+function sendMsg(){const inp=document.getElementById('m-in'),tx=inp.value.trim();if(!tx||!curId)return;const r=st.rooms[curId],t=gt(),mo={id:Date.now(),s:'me',tx,t,r:false};r.msg.push(mo);r.mem.push(`[${t}] 齋寒音：${tx}`);inp.value='';advTime(2);rMsgs();setTimeout(()=>{mo.r=true;if(curId===r.id)rMsgs();document.getElementById('typ').style.display='block'},400);setTimeout(()=>{document.getElementById('typ').style.display='none';npcRep(r,tx)},1200)}
+function npcRep(r,ptx){const rs=r.tp==='dm'?[r.id]:[...r.mb].sort(()=>.5-Math.random()).slice(0,2);rs.forEach((cid,i)=>{const c=DB[cid];if(ptx.includes('辛苦')||ptx.includes('編曲')){rel[cid].a=Math.min(100,rel[cid].a+1);rel[cid].t=Math.min(100,rel[cid].t+1)}let b=[...c.rep[Math.floor(Math.random()*c.rep.length)]];if(st.mode==='story')b.push(`（${c.name}確認了行程表，等待你的下一步決定。）`);if(st.set.bm==='rich')b.push(`對了${c.cp}，晚點再確認細節。`);b.forEach((bt,bi)=>{setTimeout(()=>{const t=gt();r.msg.push({id:Date.now()+Math.random(),s:cid,tx:bt,t,r:true});r.mem.push(`[${t}] ${c.name}：${bt}`);if(curId===r.id)rMsgs();else{r.un++;st.notifs.unshift({t,tx:`${r.tit}-${c.name}: ${bt}`})}sv();rChats()},i*1000+bi*600)})})}
+function openSet(){const r=st.rooms[curId];document.getElementById('c-name').value=r.tit;document.getElementById('c-bg').value=r.bg;document.getElementById('mem-v').innerHTML=r.mem.map(x=>`<div>• ${x}</div>`).join('');document.getElementById('rm-md').classList.add('open')}
+function saveRm(){const r=st.rooms[curId];r.tit=document.getElementById('c-name').value||r.tit;r.bg=document.getElementById('c-bg').value||r.bg;document.getElementById('room').style.background=r.bg;document.getElementById('r-tit').innerText=r.tit;sv();rChats();closeMd('rm-md')}
+function closeMd(id){document.getElementById(id).classList.remove('open')}
+function rFeed(){const l=document.getElementById('f-list');l.innerHTML='';st.posts.forEach(p=>{const an=p.au==='me'?'齋寒音 (音樂總監)':`${DB[p.au].name} · ${DB[p.au].g}`;l.innerHTML+=`<div style="padding:16px;border-bottom:1px solid var(--bd)"><b>${an}</b> <span style="font-size:11px;color:var(--sub)">${p.t}</span><div style="margin:8px 0">${p.c}</div><div style="font-size:12px;color:var(--sub)" onclick="lkPost(${p.id})">${p.lk.includes('me')?'❤️':'🤍'} 讚(${p.lk.length})</div><div style="background:var(--sec);padding:8px;border-radius:8px;margin-top:8px;font-size:12px">${p.cm.map(x=>`<div><b>${x.au==='me'?'齋寒音':DB[x.au].name}：</b>${x.tx}</div>`).join('')}</div></div>`})}
+function pubPost(){const tx=document.getElementById('p-txt').value.trim();if(!tx)return;const np={id:Date.now(),au:'me',t:'剛剛',c:tx,lk:[],cm:[]};st.posts.unshift(np);document.getElementById('p-txt').value='';sv();rFeed();setTimeout(()=>{['guziyao','bowen'].forEach(id=>{np.lk.push(id);np.cm.push({au:id,tx:id==='guziyao'?'別太晚睡。':'總監終於發動態了？'})});sv();rFeed()},1000)}
+function lkPost(id){const p=st.posts.find(x=>x.id===id),i=p.lk.indexOf('me');i>-1?p.lk.splice(i,1):p.lk.push('me');sv();rFeed()}
+function autoEvt(){const r=st.rooms.g_xbl;r.msg.push({id:Date.now(),s:'qiaoshu',tx:'夏予揚，客廳吉他線收一下。',t:gt(),r:false});r.un++;st.notifs.unshift({t:gt(),tx:'小白樓群組有新對話'});sv();rNotifs();rChats()}
+function rNotifs(){document.getElementById('n-list').innerHTML=st.notifs.map(n=><div style="padding:12px 16px;border-bottom:1px solid var(--bd);font-size:13px">${n.tx}<div style="font-size:11px;color:var(--sub)">${n.t}</div></div>).join('')}
+function rWal(){document.getElementById('w-bal').innerText=st.wal.bal;document.getElementById('tx-list').innerHTML=st.wal.tx.map(x=><div style="display:flex;justify-content:space-between;padding:4px 0"><span>${x.n}</span><span>${x.a}</span></div>).join('')}
+function addSal(){st.wal.bal+=500;st.wal.tx.unshift({t:gt(),n:'總監津貼',a:'+500'});sv();rWal()}
+function openTx(){document.getElementById('tx-to').innerHTML=Object.values(DB).map(c=><option value="${c.id}">${c.name}</option>).join('');document.getElementById('tx-md').classList.add('open')}
+function execTx(){const to=document.getElementById('tx-to').value,a=parseInt(document.getElementById('tx-amt').value);if(!a||a>st.wal.bal)return alert('餘額不足');st.wal.bal-=a;st.wal.tx.unshift({t:gt(),n:轉帳給${DB[to].name},a:-${a}});st.rooms[to].msg.push({id:Date.now(),s:'me',tx:[轉帳 ${a} 虛擬幣],t:gt(),r:true});sv();rWal();closeMd('tx-md')}
+function rProf(){document.getElementById('rel-list').innerHTML=Object.values(DB).map(c=>{const r=rel[c.id];return<div style="background:var(--card);padding:8px;border-radius:8px;font-size:12px"><b>${c.name}(${c.g})</b> - ${r.s}<br><span style="color:var(--sub)">好感:${r.a} 信任:${r.t} 熟悉:${r.f} 親密:${r.i}</span></div>}).join('')}
+function saveSet(){st.set.bm=document.getElementById('b-mode').value;sv()}
+function expData(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({st,rel})]));a.download='leita_backup.json';a.click()}
+function rstData(){if(confirm('重置？')){localStorage.clear();location.reload()}}
+upClk();rChats();
